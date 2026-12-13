@@ -11,6 +11,7 @@ model Organization {
   name String
   departmentRows Department[]
   employeeRows Employee[]
+  holidayRows Holiday[]
   shiftRows Shift[]
   attendanceEventRows AttendanceEvent[]
   leaveBalanceRows LeaveBalance[]
@@ -89,6 +90,9 @@ model AttendanceEvent {
   eventType String
   occurredAt DateTime @db.Timestamptz(3)
   eventKey String
+  correctedAt DateTime?
+  correctedFrom DateTime?
+  correctionReason String?
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   employee Employee @relation("AttendanceEventToEmployee", fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
   shift Shift? @relation("AttendanceEventToShift", fields: [organizationId, shiftId], references: [organizationId, id], onDelete: Restrict)
@@ -119,6 +123,7 @@ model LeaveRequest {
   startDate DateTime @db.Date
   endDate DateTime @db.Date
   leaveType String
+  days Int @default(0)
   status String @default("PENDING")
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   employee Employee @relation("LeaveRequestToEmployee", fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
@@ -257,4 +262,13 @@ model AuthSession {
   revokedAt DateTime?
   employee Employee @relation(fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
   @@index([organizationId, employeeId])
+}
+
+model Holiday {
+  id String @id @default(uuid())
+  organizationId String
+  date DateTime @db.Date
+  name String
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  @@unique([organizationId, date])
 }
