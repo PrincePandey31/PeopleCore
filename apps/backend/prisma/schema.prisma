@@ -1,0 +1,240 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+model Organization {
+  id String @id @default(uuid())
+  name String
+  departmentRows Department[]
+  employeeRows Employee[]
+  shiftRows Shift[]
+  attendanceEventRows AttendanceEvent[]
+  leaveBalanceRows LeaveBalance[]
+  leaveRequestRows LeaveRequest[]
+  salaryComponentRows SalaryComponent[]
+  payrollPeriodRows PayrollPeriod[]
+  payrollRunRows PayrollRun[]
+  payslipRows Payslip[]
+  performanceReviewRows PerformanceReview[]
+  documentRows Document[]
+  documentChunkRows DocumentChunk[]
+  auditLogRows AuditLog[]
+
+
+}
+
+model Department {
+  id String @id @default(uuid())
+  organizationId String
+  name String
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  relatedEmployeeToDepartment Employee[] @relation("EmployeeToDepartment")
+  @@unique([organizationId, id])
+  @@unique([organizationId, name])
+
+}
+
+model Employee {
+  id String @id @default(uuid())
+  organizationId String
+  departmentId String
+  managerId String?
+  email String
+  fullName String
+  role String @default("EMPLOYEE")
+  status String @default("ACTIVE")
+  hiredOn DateTime @db.Date
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  department Department @relation("EmployeeToDepartment", fields: [organizationId, departmentId], references: [organizationId, id], onDelete: Restrict)
+  manager Employee? @relation("EmployeeToEmployee", fields: [organizationId, managerId], references: [organizationId, id], onDelete: Restrict)
+  relatedEmployeeToEmployee Employee[] @relation("EmployeeToEmployee")
+  relatedAttendanceEventToEmployee AttendanceEvent[] @relation("AttendanceEventToEmployee")
+  relatedLeaveBalanceToEmployee LeaveBalance[] @relation("LeaveBalanceToEmployee")
+  relatedLeaveRequestToEmployee LeaveRequest[] @relation("LeaveRequestToEmployee")
+  relatedSalaryComponentToEmployee SalaryComponent[] @relation("SalaryComponentToEmployee")
+  relatedPayslipToEmployee Payslip[] @relation("PayslipToEmployee")
+  relatedPerformanceReviewToEmployee PerformanceReview[] @relation("PerformanceReviewToEmployee")
+  relatedDocumentToEmployee Document[] @relation("DocumentToEmployee")
+  relatedAuditLogToEmployee AuditLog[] @relation("AuditLogToEmployee")
+  @@unique([organizationId, id])
+  @@unique([organizationId, email])
+  @@index([organizationId, departmentId])
+  @@index([organizationId, managerId])
+}
+
+model Shift {
+  id String @id @default(uuid())
+  organizationId String
+  name String
+  startMinute Int
+  endMinute Int
+  timezone String
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  relatedAttendanceEventToShift AttendanceEvent[] @relation("AttendanceEventToShift")
+  @@unique([organizationId, id])
+
+}
+
+model AttendanceEvent {
+  id String @id @default(uuid())
+  organizationId String
+  employeeId String
+  shiftId String?
+  eventType String
+  occurredAt DateTime @db.Timestamptz(3)
+  eventKey String
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  employee Employee @relation("AttendanceEventToEmployee", fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
+  shift Shift? @relation("AttendanceEventToShift", fields: [organizationId, shiftId], references: [organizationId, id], onDelete: Restrict)
+  @@unique([organizationId, id])
+  @@unique([organizationId, eventKey])
+  @@index([organizationId, employeeId])
+  @@index([organizationId, shiftId])
+}
+
+model LeaveBalance {
+  id String @id @default(uuid())
+  organizationId String
+  employeeId String
+  year Int
+  leaveType String
+  remainingDays Decimal @db.Decimal(8,2)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  employee Employee @relation("LeaveBalanceToEmployee", fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
+  @@unique([organizationId, id])
+  @@unique([organizationId, employeeId, year, leaveType])
+  @@index([organizationId, employeeId])
+}
+
+model LeaveRequest {
+  id String @id @default(uuid())
+  organizationId String
+  employeeId String
+  startDate DateTime @db.Date
+  endDate DateTime @db.Date
+  leaveType String
+  status String @default("PENDING")
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  employee Employee @relation("LeaveRequestToEmployee", fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
+  @@unique([organizationId, id])
+  @@index([organizationId, employeeId])
+}
+
+model SalaryComponent {
+  id String @id @default(uuid())
+  organizationId String
+  employeeId String
+  code String
+  kind String
+  amount Decimal @db.Decimal(14,2)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  employee Employee @relation("SalaryComponentToEmployee", fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
+  @@unique([organizationId, id])
+  @@unique([organizationId, employeeId, code])
+  @@index([organizationId, employeeId])
+}
+
+model PayrollPeriod {
+  id String @id @default(uuid())
+  organizationId String
+  startDate DateTime @db.Date
+  endDate DateTime @db.Date
+  status String @default("DRAFT")
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  relatedPayrollRunToPayrollPeriod PayrollRun[] @relation("PayrollRunToPayrollPeriod")
+  @@unique([organizationId, id])
+  @@unique([organizationId, startDate, endDate])
+
+}
+
+model PayrollRun {
+  id String @id @default(uuid())
+  organizationId String
+  periodId String
+  idempotencyKey String
+  status String @default("DRAFT")
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  period PayrollPeriod @relation("PayrollRunToPayrollPeriod", fields: [organizationId, periodId], references: [organizationId, id], onDelete: Restrict)
+  relatedPayslipToPayrollRun Payslip[] @relation("PayslipToPayrollRun")
+  @@unique([organizationId, id])
+  @@unique([organizationId, periodId])
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, periodId])
+}
+
+model Payslip {
+  id String @id @default(uuid())
+  organizationId String
+  runId String
+  employeeId String
+  gross Decimal @db.Decimal(14,2)
+  deductions Decimal @db.Decimal(14,2)
+  net Decimal @db.Decimal(14,2)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  run PayrollRun @relation("PayslipToPayrollRun", fields: [organizationId, runId], references: [organizationId, id], onDelete: Restrict)
+  employee Employee @relation("PayslipToEmployee", fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
+  @@unique([organizationId, id])
+  @@unique([organizationId, runId, employeeId])
+  @@index([organizationId, runId])
+  @@index([organizationId, employeeId])
+}
+
+model PerformanceReview {
+  id String @id @default(uuid())
+  organizationId String
+  employeeId String
+  summary String
+  status String @default("DRAFT")
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  employee Employee @relation("PerformanceReviewToEmployee", fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
+  @@unique([organizationId, id])
+  @@index([organizationId, employeeId])
+}
+
+model Document {
+  id String @id @default(uuid())
+  organizationId String
+  employeeId String?
+  title String
+  storageKey String
+  accessScope String
+  revokedAt DateTime?
+  retentionUntil DateTime?
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  employee Employee? @relation("DocumentToEmployee", fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
+  relatedDocumentChunkToDocument DocumentChunk[] @relation("DocumentChunkToDocument")
+  @@unique([organizationId, id])
+  @@index([organizationId, employeeId])
+}
+
+model DocumentChunk {
+  id String @id @default(uuid())
+  organizationId String
+  documentId String
+  ordinal Int
+  content String
+  embeddingVersion String
+  embedding Unsupported("vector(384)")?
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  document Document @relation("DocumentChunkToDocument", fields: [organizationId, documentId], references: [organizationId, id], onDelete: Restrict)
+  @@unique([organizationId, id])
+  @@unique([organizationId, documentId, ordinal])
+  @@index([organizationId, documentId])
+}
+
+model AuditLog {
+  id String @id @default(uuid())
+  organizationId String
+  actorId String?
+  action String
+  resourceId String
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  actor Employee? @relation("AuditLogToEmployee", fields: [organizationId, actorId], references: [organizationId, id], onDelete: Restrict)
+  @@unique([organizationId, id])
+  @@index([organizationId, actorId])
+}

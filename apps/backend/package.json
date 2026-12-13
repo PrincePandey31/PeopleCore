@@ -1,0 +1,36 @@
+{
+  "name": "@peoplecore/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:validate": "prisma validate",
+    "db:seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.0",
+    "express": "5.1.0",
+    "cors": "2.8.5",
+    "helmet": "8.1.0",
+    "ioredis": "5.6.1",
+    "dotenv": "16.5.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "prisma": "6.19.0",
+    "typescript": "5.8.3",
+    "tsx": "4.19.4",
+    "vitest": "3.2.6",
+    "supertest": "7.1.1",
+    "@types/supertest": "6.0.3",
+    "@types/express": "5.0.3",
+    "@types/cors": "2.8.19",
+    "@types/node": "22.15.30"
+  }
+}
