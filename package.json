@@ -16,5 +16,11 @@
     "test": "npm run test -w @peoplecore/backend",
     "typecheck": "npm run typecheck --workspaces",
     "build": "npm run build --workspaces"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.1",
+      "deepmerge-ts": "8.0.2"
+    }
   }
 }
