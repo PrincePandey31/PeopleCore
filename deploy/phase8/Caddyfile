@@ -1,0 +1,26 @@
+{$PC8_DOMAIN} {
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        Strict-Transport-Security "max-age=86400"
+        -Server
+    }
+    request_body {
+        max_size 128KB
+    }
+    handle_path /api/* {
+        reverse_proxy api:5100
+    }
+    handle /openapi.json {
+        root * /srv
+        file_server
+    }
+    redir /docs /docs/ 302
+    handle /docs/* {
+        reverse_proxy swagger:8080
+    }
+    handle {
+        reverse_proxy web:3100
+    }
+}
