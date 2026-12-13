@@ -4,7 +4,7 @@ export type RecordRow={id:string;[key:string]:unknown};
 export const roles:Role[]=["ADMIN","HR","MANAGER","EMPLOYEE","PAYROLL"];
 export const labels:Record<Role,string>={ADMIN:"Administrator",HR:"HR officer",MANAGER:"Manager",EMPLOYEE:"Employee",PAYROLL:"Payroll specialist"};
 export const hr=(r:Role)=>r==="ADMIN"||r==="HR";
-export function sections(r:Role){return ["Overview","Directory","Attendance","Leave","Payslips","Performance","Documents",...(hr(r)?["Analytics","Audit log"]:[]),...(r==="PAYROLL"?["Payroll"]:[])];}
+export function sections(r:Role){return ["Overview","Directory","Attendance","Leave","Payslips","Performance","Documents","HR Assistant",...(hr(r)?["Analytics","Audit log"]:[]),...(r==="PAYROLL"?["Payroll"]:[])];}
 export function leaveDecision(a:Profile,row:RecordRow,employees:RecordRow[]){if(row.employeeId===a.id)return false;const e=employees.find(e=>e.id===row.employeeId);return !!e&&(a.role==="MANAGER"&&e.managerId===a.id&&row.status==="PENDING"||hr(a.role)&&(row.status==="MANAGER_APPROVED"||!e.managerId&&row.status==="PENDING"));}
 export function money(v:unknown){const n=Number(v);return v==null||v===""||!Number.isFinite(n)?"—":new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(n);}
 export function clock(v:unknown){const n=Number(v);return Number.isInteger(n)&&n>=0&&n<1440?`${String(Math.floor(n/60)).padStart(2,"0")}:${String(n%60).padStart(2,"0")}`:"—";}

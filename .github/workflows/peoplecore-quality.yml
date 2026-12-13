@@ -1,0 +1,97 @@
+name: PeopleCore quality gates
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: peoplecore-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit locked dependencies (block on high or critical)
+        shell: bash
+        run: |
+          mkdir -p evidence
+          set +e
+          npm audit --audit-level=high --json > evidence/npm-audit.json
+          all=$?
+          npm audit --omit=dev --audit-level=high --json > evidence/npm-production-audit.json
+          prod=$?
+          if [ "$all" -ne 0 ] || [ "$prod" -ne 0 ]; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-audit
+          path: evidence/
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare isolated environment
+        run: |
+          node scripts/phase7/init-env.mjs
+          docker compose --env-file .env.phase7 -f deploy/phase7/compose.yml config --quiet
+      - name: Build application images
+        run: docker compose --env-file .env.phase7 -f deploy/phase7/compose.yml --parallel 1 build
+      - name: Start disposable synthetic stack
+        run: docker compose --env-file .env.phase7 -f deploy/phase7/compose.yml up -d --no-build --wait --wait-timeout 180
+      - name: Unit, migration, API, payroll and AI tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          dc() { docker compose --env-file .env.phase7 -f deploy/phase7/compose.yml "$@"; }
+          dc exec -T api npm --prefix /app run db:validate
+          dc exec -T api npm --prefix /app test | tee evidence/backend-tests.txt
+          dc exec -T api npm --prefix /app test -w @peoplecore/frontend | tee evidence/frontend-tests.txt
+          dc exec -T workforce python -m pytest -q | tee evidence/python-tests.txt
+          dc exec -T api node /app/scripts/phase7/check-contracts.mjs
+          dc exec -T api node --experimental-strip-types /app/scripts/phase7/evaluate-ai.mjs | tee evidence/ai-evaluation.txt
+          dc exec -T -e PEOPLECORE_TEST_SYNTHETIC=1 -e PEOPLECORE_TEST_API=http://127.0.0.1:5100 -w /app api node scripts/test-phase6.mjs | tee evidence/ai-integration.txt
+          dc exec -T -e PEOPLECORE_TEST_MONTH=2099-01 -w /app api node scripts/test-phase4.mjs | tee evidence/payroll-integration.txt
+          dc restart api
+          for i in $(seq 1 30); do if curl -fsS http://localhost:8091/api/ready >/dev/null; then break; fi; sleep 2; done
+          curl -fsS http://localhost:8091/api/ready
+          dc exec -T -e PEOPLECORE_API_URL=http://127.0.0.1:5100 -w /app api node scripts/test-phase5.mjs | tee evidence/dashboard-integration.txt
+          dc exec -T -e PEOPLECORE_TEST_API=http://127.0.0.1:5100 -e 'PEOPLECORE_DEMO_PASSWORD=PeopleCoreDemo!2026' -w /app api node scripts/seed-ai.mjs
+          curl -fsS http://localhost:8091/openapi.json >/dev/null
+          curl -fsS http://localhost:8091/docs/ >/dev/null
+      - name: Install browser runner
+        run: |
+          if [ -f tests/browser/package-lock.json ]; then npm ci --prefix tests/browser --no-audit --no-fund; else npm install --prefix tests/browser --no-audit --no-fund; fi
+          npm audit --prefix tests/browser --audit-level=high
+          cd tests/browser
+          npx playwright install --with-deps chromium
+      - name: Browser smoke test
+        run: npm test --prefix tests/browser
+      - name: Capture container status
+        if: always()
+        run: |
+          mkdir -p evidence
+          docker compose --env-file .env.phase7 -f deploy/phase7/compose.yml ps -a > evidence/container-status.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-evidence
+          path: |
+            evidence/
+            tests/browser/playwright-report/
+            tests/browser/test-results/
+      - name: Remove disposable CI resources
+        if: always()
+        run: docker compose --env-file .env.phase7 -f deploy/phase7/compose.yml down -v || true

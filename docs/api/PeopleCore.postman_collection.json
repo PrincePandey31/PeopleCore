@@ -1,0 +1,778 @@
+{
+  "info": {
+    "name": "PeopleCore API \u2013 synthetic demo",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "POST /v1/auth/login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/auth/login",
+        "description": "Unauthenticated; login/refresh limited to 10 requests per IP per 60 seconds.",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"organizationId\": \"demo-org\",\n  \"email\": \"employee@peoplecore.example\",\n  \"password\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Login succeeds\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code===200){const data=pm.response.json().data;pm.environment.set(\"accessToken\",data.accessToken);pm.environment.set(\"refreshToken\",data.refreshToken);}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /v1/auth/refresh",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/auth/refresh",
+        "description": "Unauthenticated; login/refresh limited to 10 requests per IP per 60 seconds.",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "POST /v1/auth/logout",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/v1/auth/logout",
+        "description": "Authenticated tenant; resource-level scope enforced."
+      }
+    },
+    {
+      "name": "GET /v1/auth/me",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/auth/me",
+        "description": "Authenticated tenant; resource-level scope enforced."
+      }
+    },
+    {
+      "name": "GET /v1/departments",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/departments",
+        "description": "Authenticated tenant; resource-level scope enforced."
+      }
+    },
+    {
+      "name": "POST /v1/departments",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/departments",
+        "description": "HR or administrator; additional resource checks apply.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Engineering\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /v1/employees",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/employees",
+        "description": "Authenticated tenant; resource-level scope enforced."
+      }
+    },
+    {
+      "name": "GET /v1/employees/{id}",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/employees/{{resourceId}}",
+        "description": "Authenticated tenant; resource-level scope enforced."
+      }
+    },
+    {
+      "name": "POST /v1/employees",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/employees",
+        "description": "HR or administrator; additional resource checks apply.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"synthetic@example.test\",\n  \"fullName\": \"Demo Employee\",\n  \"departmentId\": \"demo-hr\",\n  \"managerId\": \"demo-manager\",\n  \"hiredOn\": \"2026-12-01\",\n  \"password\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "POST /v1/employees/{id}/offboard",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/v1/employees/{{resourceId}}/offboard",
+        "description": "HR or administrator; additional resource checks apply."
+      }
+    },
+    {
+      "name": "GET /v1/employees/{id}/salary",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/employees/{{resourceId}}/salary",
+        "description": "Payroll specialist or record owner."
+      }
+    },
+    {
+      "name": "GET /v1/documents",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/documents",
+        "description": "Authenticated tenant; resource-level scope enforced."
+      }
+    },
+    {
+      "name": "GET /v1/audit",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/audit",
+        "description": "HR or administrator; additional resource checks apply."
+      }
+    },
+    {
+      "name": "GET /v1/shifts",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/shifts",
+        "description": "Authenticated tenant; resource-level scope enforced."
+      }
+    },
+    {
+      "name": "POST /v1/shifts",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/shifts",
+        "description": "HR or administrator; additional resource checks apply.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"General shift\",\n  \"startMinute\": 540,\n  \"endMinute\": 1080,\n  \"timezone\": \"Asia/Kolkata\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /v1/holidays",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/holidays",
+        "description": "Authenticated tenant; resource-level scope enforced."
+      }
+    },
+    {
+      "name": "POST /v1/holidays",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/holidays",
+        "description": "HR or administrator; additional resource checks apply.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"2099-01-01\",\n  \"name\": \"New Year\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /v1/attendance",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/attendance",
+        "description": "Authenticated tenant; resource-level scope enforced."
+      }
+    },
+    {
+      "name": "POST /v1/attendance",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/attendance",
+        "description": "Authenticated tenant; resource-level scope enforced.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventKey\": \"{{eventKey}}\",\n  \"shiftId\": \"{{shiftId}}\",\n  \"eventType\": \"IN\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "POST /v1/attendance/{id}/correct",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/attendance/{{resourceId}}/correct",
+        "description": "HR or administrator; additional resource checks apply.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"occurredAt\": \"2026-12-01T10:00:00Z\",\n  \"reason\": \"Synthetic correction\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /v1/leave/balances",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/leave/balances",
+        "description": "Authenticated tenant; resource-level scope enforced."
+      }
+    },
+    {
+      "name": "POST /v1/leave/balances",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/leave/balances",
+        "description": "HR or administrator; additional resource checks apply.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"employeeId\": \"demo-employee\",\n  \"year\": 2099,\n  \"leaveType\": \"ANNUAL\",\n  \"remainingDays\": 15\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /v1/leave/requests",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/leave/requests",
+        "description": "Authenticated tenant; resource-level scope enforced."
+      }
+    },
+    {
+      "name": "POST /v1/leave/requests",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/leave/requests",
+        "description": "Authenticated tenant; resource-level scope enforced.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"startDate\": \"2099-04-06\",\n  \"endDate\": \"2099-04-07\",\n  \"leaveType\": \"ANNUAL\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "POST /v1/leave/requests/{id}/decision",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/leave/requests/{{resourceId}}/decision",
+        "description": "Authenticated tenant; resource-level scope enforced.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decision\": \"APPROVE\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "PUT /v1/payroll/employees/{id}/components",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/payroll/employees/{{resourceId}}/components",
+        "description": "Payroll specialist only.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"BASIC\",\n  \"kind\": \"BASE\",\n  \"amount\": \"30000.00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "POST /v1/payroll/periods",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/payroll/periods",
+        "description": "Payroll specialist only.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"month\": \"2099-01\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /v1/payroll/periods",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/payroll/periods",
+        "description": "Payroll specialist only."
+      }
+    },
+    {
+      "name": "GET /v1/payroll/runs",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/payroll/runs",
+        "description": "Payroll specialist only."
+      }
+    },
+    {
+      "name": "POST /v1/payroll/periods/{id}/run",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/payroll/periods/{{resourceId}}/run",
+        "description": "Payroll specialist only.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idempotencyKey\": \"{{payrollKey}}\",\n  \"adjustments\": []\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /v1/payroll/payslips",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/payroll/payslips",
+        "description": "Payroll specialist or employee viewing own payslips."
+      }
+    },
+    {
+      "name": "GET /v1/payroll/runs/{id}/export",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/payroll/runs/{{resourceId}}/export",
+        "description": "Payroll specialist only."
+      }
+    },
+    {
+      "name": "GET /v1/analytics/workforce",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/analytics/workforce",
+        "description": "HR or administrator."
+      }
+    },
+    {
+      "name": "GET /v1/payroll/eligible-employees",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/payroll/eligible-employees",
+        "description": "Payroll specialist only."
+      }
+    },
+    {
+      "name": "GET /v1/performance",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/performance",
+        "description": "Authenticated tenant; resource-level scope enforced."
+      }
+    },
+    {
+      "name": "POST /v1/performance",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/performance",
+        "description": "Authenticated tenant; resource-level scope enforced.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"employeeId\": \"demo-employee\",\n  \"summary\": \"Synthetic review for assessment.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "POST /v1/performance/{id}/publish",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/v1/performance/{{resourceId}}/publish",
+        "description": "Authenticated tenant; resource-level scope enforced."
+      }
+    },
+    {
+      "name": "GET /v1/ai/tools",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/ai/tools",
+        "description": "Authenticated tenant; resource-level scope enforced."
+      }
+    },
+    {
+      "name": "PUT /v1/ai/policies",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/ai/policies",
+        "description": "HR officer only.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"key\": \"leave\",\n  \"title\": \"Leave policy (fictional)\",\n  \"content\": \"Annual leave requires manager approval.\",\n  \"scope\": \"POLICY\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /v1/ai/policies",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/ai/policies",
+        "description": "Authenticated tenant; resource-level scope enforced."
+      }
+    },
+    {
+      "name": "POST /v1/ai/policies/{id}/revoke",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/v1/ai/policies/{{resourceId}}/revoke",
+        "description": "HR officer only."
+      }
+    },
+    {
+      "name": "POST /v1/ai/ask",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/ai/ask",
+        "description": "Authenticated tenant; resource-level scope enforced.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"How do I request annual leave?\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "POST /v1/ai/feedback",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/ai/feedback",
+        "description": "Authenticated tenant; resource-level scope enforced.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requestId\": \"{{requestId}}\",\n  \"helpful\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /v1/ai/leave",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/ai/leave",
+        "description": "Authenticated tenant; resource-level scope enforced."
+      }
+    },
+    {
+      "name": "GET /v1/ai/runs",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/ai/runs",
+        "description": "Personal approved leave; owner only; explicit approval before sandbox completion; idempotency key."
+      }
+    },
+    {
+      "name": "POST /v1/ai/runs",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/ai/runs",
+        "description": "Personal approved leave; owner only; explicit approval before sandbox completion; idempotency key.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"leaveId\": \"{{leaveId}}\",\n  \"channel\": \"CALENDAR\",\n  \"idempotencyKey\": \"{{agentKey}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "POST /v1/ai/runs/{id}/decision",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/ai/runs/{{resourceId}}/decision",
+        "description": "Personal approved leave; owner only; explicit approval before sandbox completion; idempotency key.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decision\": \"approve\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /v1/ai/metrics",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/ai/metrics",
+        "description": "HR or administrator."
+      }
+    },
+    {
+      "name": "/health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "/ready",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/ready",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8091/api"
+    },
+    {
+      "key": "resourceId",
+      "value": "demo-employee"
+    }
+  ]
+}

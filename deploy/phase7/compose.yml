@@ -1,0 +1,139 @@
+name: peoplecore-phase7
+x-api-env: &api-env
+  DATABASE_URL: postgresql://peoplecore:${PC7_DB_PASSWORD:?Run init-env.mjs}@postgres:5432/peoplecore?schema=public
+  REDIS_URL: redis://redis:6379
+  JWT_SECRET: ${PC7_JWT_SECRET:?Run init-env.mjs}
+  PEOPLECORE_AI_TOKEN: ${PC7_AI_TOKEN:?Run init-env.mjs}
+  PEOPLECORE_AI_URL: http://ai:8101
+  PEOPLECORE_AI_ENABLED: ${PC7_AI_ENABLED:-true}
+  WORKFORCE_URL: http://workforce:8100
+  PEOPLECORE_HOST: 0.0.0.0
+  PEOPLECORE_TRUST_PROXY: '1'
+  FRONTEND_URL: http://localhost:${PC7_PORT:-8091}
+  PORT: '5100'
+  DEMO_PASSWORD: ${PC7_DEMO_PASSWORD:?Run init-env.mjs}
+x-api-image: &api-image
+  image: peoplecore-phase7-api:local
+  build:
+    context: ../..
+    dockerfile: deploy/phase7/Dockerfile.node
+    target: api
+x-python: &python
+  image: peoplecore-phase7-python:local
+  build:
+    context: ../..
+    dockerfile: deploy/phase7/Dockerfile.python
+  networks: [services]
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: peoplecore
+      POSTGRES_DB: peoplecore
+      POSTGRES_PASSWORD: ${PC7_DB_PASSWORD:?Run init-env.mjs}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U peoplecore -d peoplecore']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    networks: [data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  migrate:
+    image: peoplecore-phase7-api:local
+    environment: *api-env
+    working_dir: /app
+    command: [npm, run, db:migrate]
+    networks: [data]
+    depends_on:
+      postgres: {condition: service_healthy}
+  seed:
+    image: peoplecore-phase7-api:local
+    environment: *api-env
+    working_dir: /app
+    command: [sh, -c, 'npm run db:seed && cd apps/backend && ../../node_modules/.bin/tsx prisma/seed-auth.ts']
+    networks: [data]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+  workforce:
+    <<: *python
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/ready',timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 25
+  ai:
+    image: peoplecore-phase7-python:local
+    networks: [services]
+    command: [python, -m, uvicorn, 'ai_service:app', --host, '0.0.0.0', --port, '8101']
+    environment:
+      PEOPLECORE_AI_TOKEN: ${PC7_AI_TOKEN:?Run init-env.mjs}
+      PEOPLECORE_AI_PROVIDER: ${PC7_AI_PROVIDER:-extractive}
+      PEOPLECORE_MODEL: ${PC7_MODEL:-openai/gpt-oss-20b}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8101/ready',timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 25
+  api:
+    <<: *api-image
+    environment: *api-env
+    networks: [data, services, edge]
+    depends_on:
+      seed: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      workforce: {condition: service_healthy}
+      ai: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:5100/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+    mem_limit: 768m
+    stop_grace_period: 20s
+  web:
+    image: peoplecore-phase7-web:local
+    build:
+      context: ../..
+      dockerfile: deploy/phase7/Dockerfile.node
+      target: web
+    networks: [edge]
+    mem_limit: 768m
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3100/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  swagger:
+    image: swaggerapi/swagger-ui:v5.36.0
+    environment:
+      BASE_URL: /docs
+      SWAGGER_JSON_URL: /openapi.json
+      VALIDATOR_URL: ''
+      PERSIST_AUTHORIZATION: 'false'
+    networks: [edge]
+  gateway:
+    image: nginx:1.28-alpine
+    ports: ['127.0.0.1:${PC7_PORT:-8091}:8080']
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ../../docs/api/openapi.json:/usr/share/nginx/html/openapi.json:ro
+    networks: [edge]
+    depends_on:
+      api: {condition: service_healthy}
+      web: {condition: service_healthy}
+      swagger: {condition: service_started}
+networks:
+  data: {internal: true}
+  services: {}
+  edge: {}
+volumes:
+  pgdata: {}
