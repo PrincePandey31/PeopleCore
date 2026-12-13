@@ -2,6 +2,7 @@ import { Router, type RequestHandler, type Response } from "express";
 import { PrismaClient, Prisma } from "@prisma/client";
 import { randomBytes, randomUUID, createHash, createHmac, scryptSync, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { payrollRoutes } from "./payroll.js";
 import { workforceRoutes } from "./workforce.js";
 const digest = (s:string) => createHash("sha256").update(s).digest("hex");
 export function hashPassword(password:string, salt=randomBytes(16).toString("hex")) {
@@ -54,6 +55,7 @@ export function securityRoutes(db:PrismaClient,key=process.env.JWT_SECRET || "")
  r.get("/documents",async(_req,res)=>{const a=res.locals.actor;res.json({success:true,data:await db.document.findMany({where:{organizationId:a.organizationId,revokedAt:null,AND:[{OR:[{retentionUntil:null},{retentionUntil:{gt:new Date()}}]},{OR:[{accessScope:"EMPLOYEE",employeeId:a.id},...(a.role==="HR"?[{accessScope:"HR"}]:[])]}]},select:{id:true,title:true,accessScope:true},take:100})});});
  r.get("/audit",hr,async(_req,res)=>{res.json({success:true,data:await db.auditLog.findMany({where:{organizationId:res.locals.actor.organizationId},orderBy:{createdAt:"desc"},take:100})});});
  r.use(workforceRoutes(db));
+ r.use(payrollRoutes(db));
  r.use((err:unknown,_req:unknown,res:Response,_next:unknown)=>{if(err instanceof z.ZodError){fail(res,400,"Invalid input");return;}if(err instanceof Prisma.PrismaClientKnownRequestError&&["P2002","P2003","P2034"].includes(err.code)){fail(res,409,"Conflicting or invalid relationship");return;}fail(res,500,"Request failed");});
  return r;
 }

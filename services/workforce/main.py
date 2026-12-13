@@ -8,3 +8,6 @@ def health():
 @app.get("/ready")
 def ready():
     return {"success": True, "status": "ready"}
+
+from payroll import router as payroll_router
+app.include_router(payroll_router)

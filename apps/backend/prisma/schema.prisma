@@ -163,6 +163,7 @@ model PayrollRun {
   organizationId String
   periodId String
   idempotencyKey String
+  requestHash String?
   status String @default("DRAFT")
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   period PayrollPeriod @relation("PayrollRunToPayrollPeriod", fields: [organizationId, periodId], references: [organizationId, id], onDelete: Restrict)
@@ -181,6 +182,7 @@ model Payslip {
   gross Decimal @db.Decimal(14,2)
   deductions Decimal @db.Decimal(14,2)
   net Decimal @db.Decimal(14,2)
+  calculation Json?
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   run PayrollRun @relation("PayslipToPayrollRun", fields: [organizationId, runId], references: [organizationId, id], onDelete: Restrict)
   employee Employee @relation("PayslipToEmployee", fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
