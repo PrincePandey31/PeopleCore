@@ -11,6 +11,7 @@ model Organization {
   name String
   departmentRows Department[]
   employeeRows Employee[]
+  holidayRows Holiday[]
   shiftRows Shift[]
   attendanceEventRows AttendanceEvent[]
   leaveBalanceRows LeaveBalance[]
@@ -59,6 +60,8 @@ model Employee {
   relatedPayslipToEmployee Payslip[] @relation("PayslipToEmployee")
   relatedPerformanceReviewToEmployee PerformanceReview[] @relation("PerformanceReviewToEmployee")
   relatedDocumentToEmployee Document[] @relation("DocumentToEmployee")
+  credential Credential?
+  sessions AuthSession[]
   relatedAuditLogToEmployee AuditLog[] @relation("AuditLogToEmployee")
   @@unique([organizationId, id])
   @@unique([organizationId, email])
@@ -87,6 +90,9 @@ model AttendanceEvent {
   eventType String
   occurredAt DateTime @db.Timestamptz(3)
   eventKey String
+  correctedAt DateTime?
+  correctedFrom DateTime?
+  correctionReason String?
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   employee Employee @relation("AttendanceEventToEmployee", fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
   shift Shift? @relation("AttendanceEventToShift", fields: [organizationId, shiftId], references: [organizationId, id], onDelete: Restrict)
@@ -117,6 +123,7 @@ model LeaveRequest {
   startDate DateTime @db.Date
   endDate DateTime @db.Date
   leaveType String
+  days Int @default(0)
   status String @default("PENDING")
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   employee Employee @relation("LeaveRequestToEmployee", fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
@@ -156,6 +163,7 @@ model PayrollRun {
   organizationId String
   periodId String
   idempotencyKey String
+  requestHash String?
   status String @default("DRAFT")
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   period PayrollPeriod @relation("PayrollRunToPayrollPeriod", fields: [organizationId, periodId], references: [organizationId, id], onDelete: Restrict)
@@ -174,6 +182,7 @@ model Payslip {
   gross Decimal @db.Decimal(14,2)
   deductions Decimal @db.Decimal(14,2)
   net Decimal @db.Decimal(14,2)
+  calculation Json?
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   run PayrollRun @relation("PayslipToPayrollRun", fields: [organizationId, runId], references: [organizationId, id], onDelete: Restrict)
   employee Employee @relation("PayslipToEmployee", fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
@@ -237,4 +246,31 @@ model AuditLog {
   actor Employee? @relation("AuditLogToEmployee", fields: [organizationId, actorId], references: [organizationId, id], onDelete: Restrict)
   @@unique([organizationId, id])
   @@index([organizationId, actorId])
+}
+
+model Credential {
+  employeeId String @id
+  organizationId String
+  passwordHash String
+  employee Employee @relation(fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
+  @@unique([organizationId, employeeId])
+}
+model AuthSession {
+  id String @id @default(uuid())
+  organizationId String
+  employeeId String
+  refreshHash String @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  employee Employee @relation(fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
+  @@index([organizationId, employeeId])
+}
+
+model Holiday {
+  id String @id @default(uuid())
+  organizationId String
+  date DateTime @db.Date
+  name String
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  @@unique([organizationId, date])
 }
