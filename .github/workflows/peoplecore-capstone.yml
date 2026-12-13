@@ -1,0 +1,24 @@
+name: PeopleCore capstone incident drill
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capstone:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/phase8/test-incident-probe.mjs
+      - run: npm audit --audit-level=high
+      - run: node scripts/phase7/init-env.mjs
+      - run: docker compose --env-file .env.phase7 -f deploy/phase7/compose.yml --parallel 1 build
+      - run: bash scripts/phase8/incident-drill.sh --synthetic
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capstone-incident-evidence
+          path: ~/.local/state/peoplecore/evidence/

@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+const read=p=>readFileSync(p,'utf8');
+const compose=read('deploy/phase8/compose.yml');
+assert.match(compose,/name: peoplecore-cloud/);
+assert.equal((compose.match(/^    ports:/gm)||[]).length,1);
+assert.match(compose,/80:80/);assert.match(compose,/443:443/);
+assert.match(compose,/FRONTEND_URL: https:/);
+assert.match(read('deploy/phase8/Caddyfile'),/handle_path \/api\/\*/);
+assert.match(read('scripts/phase8/backup.sh'),/--cipher-algo AES256/);
+assert.match(read('scripts/phase8/restore-check.sh'),/pc_restore_/);
+assert.match(read('scripts/phase8/incident-drill.sh'),/--synthetic/);
+if(!process.argv.includes('--archive')) for(const f of ['deploy/phase7/compose.yml','scripts/phase7/evaluate-ai.mjs','scripts/test-phase4.mjs','scripts/test-phase6.mjs','services/workforce/test_groq_provider.py','package-lock.json']) assert.ok(existsSync(f),'Missing '+f);
+console.log(process.argv.includes('--archive')?'Phase 8 static configuration checks passed (local prerequisites not checked).':'Phase 8 static configuration and prerequisite checks passed.');
