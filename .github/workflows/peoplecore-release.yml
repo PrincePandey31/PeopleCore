@@ -1,0 +1,21 @@
+name: PeopleCore release approval gate
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: peoplecore-release
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm audit --audit-level=high
+      - run: npm audit --omit=dev --audit-level=high
+      - run: node scripts/phase7/init-env.mjs
+      - run: docker compose --env-file .env.phase7 -f deploy/phase7/compose.yml --parallel 1 build
+      - run: echo 'Release build checks passed. Cloud deployment is configured in Phase 8.'

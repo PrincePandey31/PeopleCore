@@ -1,0 +1,20 @@
+import {test,expect} from '@playwright/test';
+const password=process.env.PEOPLECORE_DEMO_PASSWORD||'PeopleCoreDemo!2026';
+test('employee sign-in, authorized navigation and sign-out',async({page})=>{
+ await page.goto('/');
+ await page.getByLabel('Organization ID').fill('demo-org');
+ await page.getByLabel('Email address').fill('employee@peoplecore.example');
+ await page.getByLabel('Password',{exact:true}).fill(password);
+ await page.getByRole('button',{name:'Sign in',exact:true}).click();
+ const nav=page.getByRole('navigation',{name:'Workspace navigation'});
+ await expect(nav).toBeVisible();
+ await expect(nav.getByRole('button',{name:'Payroll',exact:true})).toHaveCount(0);
+ await nav.getByRole('button',{name:'HR Assistant',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Ask your HR policies'})).toBeVisible();
+ await page.getByLabel('Question').fill('How do I request annual leave?');
+ await page.getByRole('button',{name:'Ask assistant'}).click();
+ await expect(page.getByRole('button',{name:'Helpful',exact:true})).toBeVisible({timeout:35000});
+ await expect(page.getByText('Annual leave policy (fictional) · source',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Sign out',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Sign in to PeopleCore'})).toBeVisible();
+});

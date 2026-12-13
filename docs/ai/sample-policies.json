@@ -1,0 +1,5 @@
+[
+ {"key":"annual-leave","title":"Annual leave policy (fictional)","scope":"POLICY","content":"Annual leave requests should be submitted using the PeopleCore Leave page. The employee selects the start date, end date and leave type. Manager approval is required when a reporting manager is assigned, followed by HR approval. Approved leave is deducted from the available balance. This is a fictional demo policy."},
+ {"key":"attendance","title":"Attendance policy (fictional)","scope":"POLICY","content":"Employees must record clock-in and clock-out using the assigned shift. Attendance corrections require HR review and an explanation. Overnight shifts may end on the following calendar day."},
+ {"key":"hr-review","title":"HR review guidelines (fictional)","scope":"HR","content":"HR officers review onboarding documentation and confirm employee record completeness before approving an onboarding checklist. This sample is for HR officers only."}
+]

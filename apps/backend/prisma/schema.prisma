@@ -24,6 +24,8 @@ model Organization {
   documentRows Document[]
   documentChunkRows DocumentChunk[]
   auditLogRows AuditLog[]
+  aiRuns AiRun[]
+  aiRequests AiRequest[]
 
 
 }
@@ -60,6 +62,8 @@ model Employee {
   relatedPayslipToEmployee Payslip[] @relation("PayslipToEmployee")
   relatedPerformanceReviewToEmployee PerformanceReview[] @relation("PerformanceReviewToEmployee")
   relatedDocumentToEmployee Document[] @relation("DocumentToEmployee")
+  aiRuns AiRun[]
+  aiRequests AiRequest[]
   credential Credential?
   sessions AuthSession[]
   relatedAuditLogToEmployee AuditLog[] @relation("AuditLogToEmployee")
@@ -123,6 +127,7 @@ model LeaveRequest {
   startDate DateTime @db.Date
   endDate DateTime @db.Date
   leaveType String
+  aiRuns AiRun[]
   days Int @default(0)
   status String @default("PENDING")
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
@@ -273,4 +278,38 @@ model Holiday {
   name String
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   @@unique([organizationId, date])
+}
+
+model AiRun {
+  id String @id @default(uuid())
+  organizationId String
+  employeeId String
+  idempotencyKey String
+  requestHash String
+  leaveId String
+  channel String
+  status String @default("PENDING")
+  proposal Json
+  result Json?
+  approvedBy String?
+  approvedAt DateTime?
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  employee Employee @relation(fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
+  leave LeaveRequest @relation(fields: [organizationId, leaveId], references: [organizationId, id], onDelete: Restrict)
+  @@unique([organizationId, employeeId, idempotencyKey])
+  @@index([organizationId, employeeId, createdAt])
+}
+model AiRequest {
+  id String @id @default(uuid())
+  organizationId String
+  employeeId String
+  outcome String
+  promptVersion String
+  durationMs Int
+  sourceCount Int
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  employee Employee @relation(fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
+  @@index([organizationId, employeeId, createdAt])
 }
