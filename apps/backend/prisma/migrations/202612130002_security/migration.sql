@@ -1,0 +1,4 @@
+CREATE TABLE "Credential" ("employeeId" TEXT PRIMARY KEY, "organizationId" TEXT NOT NULL, "passwordHash" TEXT NOT NULL, FOREIGN KEY ("organizationId", "employeeId") REFERENCES "Employee"("organizationId", "id") ON DELETE RESTRICT ON UPDATE CASCADE);
+CREATE UNIQUE INDEX "Credential_organizationId_employeeId_key" ON "Credential"("organizationId", "employeeId");
+CREATE TABLE "AuthSession" ("id" TEXT PRIMARY KEY, "organizationId" TEXT NOT NULL, "employeeId" TEXT NOT NULL, "refreshHash" TEXT NOT NULL UNIQUE, "expiresAt" TIMESTAMP(3) NOT NULL, "revokedAt" TIMESTAMP(3), FOREIGN KEY ("organizationId", "employeeId") REFERENCES "Employee"("organizationId", "id") ON DELETE RESTRICT ON UPDATE CASCADE);
+CREATE INDEX "AuthSession_organizationId_employeeId_idx" ON "AuthSession"("organizationId", "employeeId");
